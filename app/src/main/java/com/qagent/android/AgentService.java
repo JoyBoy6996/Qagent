@@ -67,7 +67,7 @@ public final class AgentService extends Service {
     }};
     @Override public IBinder onBind(Intent i){return null;}
     @Override public int onStartCommand(Intent intent,int flags,int id){
-        if(intent!=null&&STOP.equals(intent.getAction())){stopSelf();return START_NOT_STICKY;}
+        if(intent!=null&&STOP.equals(intent.getAction())){ended=true;invalidate();stopSelf();return START_NOT_STICKY;}
         if(running)return START_NOT_STICKY;
         if(intent==null||intent.getIntExtra("result",Activity.RESULT_CANCELED)!=Activity.RESULT_OK){stopSelf();return START_NOT_STICKY;}
         running=true;
@@ -109,7 +109,7 @@ public final class AgentService extends Service {
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
         state=new TextView(this);state.setTextColor(0xffdce5ff);state.setPadding(dp(8),0,dp(8),0);state.setText("Connecting");row.addView(state);
         micButton=small("Mute",()->{if(!ready)return;if(listening){listening=false;if(live!=null)live.endAudio();label("Muted");micButton.setText("Speak");}else{listening=true;lastActive=SystemClock.elapsedRealtime();label("Listening");micButton.setText("Mute");}});
-        row.addView(micButton);row.addView(small("Stop",()->stopSelf()));overlay.addView(row);
+        row.addView(micButton);row.addView(small("Stop",()->{ended=true;invalidate();stopSelf();}));overlay.addView(row);
         overlayParams=new WindowManager.LayoutParams(-2,-2,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT);
         overlayParams.gravity=Gravity.TOP|Gravity.LEFT;overlayParams.x=dp(12);overlayParams.y=dp(72);
         wm.addView(overlay,overlayParams);
@@ -151,14 +151,15 @@ public final class AgentService extends Service {
     }
     private void startMic(){
         if(ended)return;
+        if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){halt("Microphone permission revoked");return;}
         try{
             int size=AudioRecord.getMinBufferSize(16000,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);if(size<=0)throw new IllegalStateException();
             AudioRecord r=new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION,16000,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(size,3200));recorder=r;
             if(r.getState()!=AudioRecord.STATE_INITIALIZED)throw new IllegalStateException();r.startRecording();if(r.getRecordingState()!=AudioRecord.RECORDSTATE_RECORDING)throw new IllegalStateException();
             listening=true;micThread=new Thread(()->{
-                byte[] bytes=new byte[1600];try{while(!ended){int read=r.read(bytes,0,bytes.length);if(read<=0){if(!ended)main.post(()->halt("Microphone disconnected"));break;}if(listening&&!privateScreen&&!playing&&ready&&frameAt>0){long energy=0;for(int i=0;i+1<read;i+=2){int v=(short)((bytes[i]&255)|(bytes[i+1]<<8));energy+=Math.abs(v);}if(energy/(read/2+1)>350){speechAt=SystemClock.elapsedRealtime();lastActive=speechAt;}live.mic(Arrays.copyOf(bytes,read));}}}catch(Exception e){if(!ended)main.post(()->halt("Microphone failed"));}
+                byte[] bytes=new byte[1600];try{while(!ended){if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){main.post(()->halt("Microphone permission revoked"));break;}int read=r.read(bytes,0,bytes.length);if(read<=0){if(!ended)main.post(()->halt("Microphone disconnected"));break;}if(listening&&!privateScreen&&!playing&&ready&&frameAt>0){long energy=0;for(int i=0;i+1<read;i+=2){int v=(short)((bytes[i]&255)|(bytes[i+1]<<8));energy+=Math.abs(v);}if(energy/(read/2+1)>350){speechAt=SystemClock.elapsedRealtime();lastActive=speechAt;}live.mic(Arrays.copyOf(bytes,read));}}}catch(Exception e){if(!ended)main.post(()->halt("Microphone failed"));}
             },"qagent-mic");micThread.start();
-        }catch(Exception e){halt("Microphone unavailable");}
+        }catch(SecurityException e){halt("Microphone permission revoked");}catch(Exception e){halt("Microphone unavailable");}
     }
     private void startPlayback(){
         int min=AudioTrack.getMinBufferSize(24000,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);if(min<=0)throw new IllegalStateException();
