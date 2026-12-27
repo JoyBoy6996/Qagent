@@ -209,7 +209,7 @@ public final class AgentService extends Service {
     private boolean stillSafe(PhoneAccess p,String pkg){return !ended&&PhoneAccess.current==p&&!privateScreen&&!p.privateScreen()&&pkg.equals(p.packageName())&&ActionRules.fresh(SystemClock.elapsedRealtime(),frameAt)&&!getSystemService(KeyguardManager.class).isKeyguardLocked()&&wm.getDefaultDisplay().getRotation()==rotation;}
     private boolean onOverlay(int x,int y){int[] xy=new int[2];overlay.getLocationOnScreen(xy);return x>=xy[0]&&x<xy[0]+overlay.getWidth()&&y>=xy[1]&&y<xy[1]+overlay.getHeight();}
     private void ask(String message,Runnable action){
-        label("Confirm");approval=new LinearLayout(this);approval.setOrientation(1);TextView desc=new TextView(this);desc.setTextColor(0xffffffff);desc.setText(message);desc.setMaxWidth(dp(270));ScrollView preview=new ScrollView(this);preview.addView(desc);approval.addView(preview,new LinearLayout.LayoutParams(dp(270),dp(120)));
+        label("Confirm");approval=new LinearLayout(this);approval.setOrientation(LinearLayout.VERTICAL);TextView desc=new TextView(this);desc.setTextColor(0xffffffff);desc.setText(message);desc.setMaxWidth(dp(270));ScrollView preview=new ScrollView(this);preview.addView(desc);approval.addView(preview,new LinearLayout.LayoutParams(dp(270),dp(120)));
         LinearLayout buttons=new LinearLayout(this);buttons.addView(small("Allow",()->{removeApproval();action.run();}));buttons.addView(small("Deny",()->complete(false,"User denied action")));approval.addView(buttons);overlay.addView(approval);
     }
     private void removeApproval(){if(approval!=null&&overlay!=null){overlay.removeView(approval);approval=null;}}
