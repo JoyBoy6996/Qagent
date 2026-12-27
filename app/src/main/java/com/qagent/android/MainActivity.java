@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
     private void activate(){
         if(AgentService.running)return;
         if(PhoneAccess.current==null||!Settings.canDrawOverlays(this)||checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED||(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)){toast("Grant all permissions first");return;}
-        try{String entered=key.getText().toString().trim();if(!entered.isEmpty()){if(!entered.matches("[A-Za-z0-9_-]{20,200}")){toast("Invalid API key format");return;}KeyStoreBox.save(this,entered);key.setText("");} if(KeyStoreBox.load(this).isEmpty()){toast("Enter a Gemini API key");return;}}
+        try{String entered=key.getText().toString().trim();if(!entered.isEmpty()){KeyStoreBox.save(this,entered);key.setText("");key.setHint("API key saved — leave blank to keep");} if(KeyStoreBox.load(this).isEmpty()){toast("Enter a Gemini API key");return;}}
         catch(Exception e){toast("Key storage unavailable; re-enter key");return;}
         MediaProjectionManager m=getSystemService(MediaProjectionManager.class);
         Intent consent=Build.VERSION.SDK_INT>=34?m.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()):m.createScreenCaptureIntent();
