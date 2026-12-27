@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        LinearLayout content=new LinearLayout(this); content.setOrientation(1); content.setGravity(Gravity.CENTER_HORIZONTAL); content.setPadding(dp(24),dp(36),dp(24),dp(24));
+        LinearLayout content=new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL); content.setGravity(Gravity.CENTER_HORIZONTAL); content.setPadding(dp(24),dp(36),dp(24),dp(24));
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.addView(content); setContentView(scroll);
         TextView title=new TextView(this); title.setText("QAgent"); title.setTextSize(36); title.setTextColor(Color.WHITE); content.addView(title);
         TextView desc=new TextView(this); desc.setText("Live voice control"); desc.setTextSize(16); content.addView(desc);
